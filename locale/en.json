@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Delivery gates",
+    "description": "Require machine evidence before work is reported done: declared proofs run by the harness, stale or self-reported proofs rejected, and an audit ledger kept.",
+    "detail": "docs/DETAIL.md"
+  }
+}

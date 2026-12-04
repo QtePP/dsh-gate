@@ -1,0 +1,4 @@
+- insert:
+    - id: dsh-gate
+      name: '@local/dsh-gate'
+      config: {}
