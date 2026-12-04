@@ -67,4 +67,12 @@ npm test          # 22 个纯逻辑用例，不需要 DSH 安装
 - 命令不走 shell（argv 数组）；要管道请显式 `["sh","-c",...]`。
 - 指纹在**证明完成之后**采集：会写工作区的构建命令不会自我失效（这是 E2E 抓出来的真实 bug，已修）。
 
+## 仓库与同步
+
+- 独立公开仓库：<https://github.com/QtePP/dsh-gate>
+- 源码主仓：`~/大肥鱼/dsh-gate`（随大肥鱼仓版本化；profile 也 link 到这里）
+- 发布：`git subtree push --prefix=dsh-gate dshg main`（remote `dshg` 指向上面的仓库）——单源，不维护第二份拷贝
+- 安装：`plugin_manager install_bundle` 指向本目录（已装则跳过）；卸载：`remove_bundle @local/dsh-gate`
+- 数据：`<workspace>/.dsh-gate/`（gitignored，本机证据，不跨机器）
+
 MIT.
