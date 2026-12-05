@@ -22,6 +22,7 @@ AgentMaison 的 harness 用「独立 verifier + 证据 manifest + 过期即拒�
 | `gate_open` | 开门禁，冻结义务列表（`command` / `file` / `attest`） |
 | `gate_prove` | 执行声明的证明，写台账（exit code、哈希、指纹、耗时、会话 id） |
 | `gate_verify` | 复核，返回 PASS/FAIL 与 blocker；`close: true` 时通过即关门，不通过则返回 blocker 且保持 open |
+| `gate_retire` | 退休一扇永不该关的门禁（证法写错 / 需求取消 / 被新门禁取代）：记必填原因 + 可选 `supersededBy`，**不是 PASS**，只是退出开放集 |
 | `gate_status` | 列出门禁与每条义务状态；`evidence: true` 附最近台账记录（审计用） |
 
 Prompt 提醒：只在**该会话工作区有未关闭门禁**时通过 `agent.ctx.systemPrompt.context()` 注入（运行时上下文，不重建前缀缓存）；没有门禁返回空串，不占 token。

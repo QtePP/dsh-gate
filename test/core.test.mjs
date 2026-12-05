@@ -25,6 +25,7 @@ import {
   readGate,
   readLedger,
   renderEvaluation,
+  retireGate,
   saveGate,
   sha256Hex,
   statusOf,
@@ -324,4 +325,28 @@ test('renderEvaluation stays readable with blockers', () => {
   const text = renderEvaluation(evaluation)
   assert.match(text, /FAIL/)
   assert.match(text, /MISSING_EVIDENCE/)
+})
+
+test('retireGate requires a reason and takes the gate out of the open set', () => {
+  const dir = tempDir()
+  const gateValue = gate({ id: 'g-retire', title: 'retire me' })
+  saveGate(dir, gateValue)
+  assert.throws(() => retireGate(gateValue, { reason: '   ' }), /reason/)
+  const retired = retireGate(gateValue, { reason: 'wrong proof method', supersededBy: 'g-new' })
+  assert.equal(retired.status, 'retired')
+  assert.equal(retired.supersededBy, 'g-new')
+  assert.ok(retired.retiredAt)
+  saveGate(dir, retired)
+  assert.equal(promptTextFor(dir), '')
+  const [status] = statusOf(dir)
+  assert.equal(status.status, 'retired')
+  assert.equal(status.retireReason, 'wrong proof method')
+})
+
+test('a lifecycle record is neither evidence nor an unknown-obligation warning', () => {
+  const gateValue = gate({ id: 'g-life' })
+  const lifecycle = { v: 1, ts: nowIso(), gate: 'g-life', action: 'retire', reason: 'dropped' }
+  const evaluation = evaluateGate({ gate: gateValue, records: [lifecycle], fingerprint: FP })
+  assert.ok(evaluation.blockers.every((blocker) => blocker.code === 'MISSING_EVIDENCE'))
+  assert.deepEqual(evaluation.warnings, [])
 })

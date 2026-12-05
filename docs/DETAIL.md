@@ -23,6 +23,7 @@ gate_open(title, obligations[])
 gate_prove(gate, obligation)   ← 插件执行证明，把 exit code / 哈希 / 工作区指纹写进台账
 gate_verify(gate)              ← 复核：证据在不在、对不对、还新不新鲜
 gate_verify(gate, close:true)  ← 复核并通过才关门；不通过返回 blocker，门保持开
+gate_retire(gate, reason)      ← 退休：证法写错/需求取消/被取代时不冒充 PASS，退出开放集
 ```
 
 关闭之后 `gate_status(evidence:true)` 里能翻出完整记录：时间、命令、退出码、stdout 哈希、工作区指纹、会话 id。改台账不会改变任何结论——结论是重新算出来的。

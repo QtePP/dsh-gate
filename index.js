@@ -336,6 +336,13 @@ export function apply(ctx, config = {}) {
     },
     execute(args, exec) {
       const dir = workspaceDir(ctx, exec, args.dir)
+      const attest = (args.obligations ?? []).filter((item) => item?.expect?.mode === 'attest')
+      if (attest.length > 0) {
+        throw new Error(
+          `attest obligations can never satisfy a gate (self-reports never count): ${attest.map((item) => item.id).join(', ')}. ` +
+            'Declare a command or a file; record a claim as gate_prove note instead.',
+        )
+      }
       const gate = core.createGate({ id: args.id, title: args.title, dir, obligations: args.obligations })
       core.saveGate(dir, gate, ledgerDir)
       return {
@@ -391,7 +398,7 @@ export function apply(ctx, config = {}) {
       const dir = workspaceDir(ctx, exec, args.dir)
       const gate = core.readGate(dir, args.gate, ledgerDir)
       if (!gate) throw new Error(`unknown gate: ${args.gate}`)
-      if (gate.status !== 'open') throw new Error(`gate ${gate.id} is already closed`)
+      if (gate.status !== 'open') throw new Error(`gate ${gate.id} is ${gate.status}; nothing to prove`)
       const obligation = gate.obligations.find((item) => item.id === args.obligation)
       if (!obligation) {
         throw new Error(
@@ -523,6 +530,15 @@ export function apply(ctx, config = {}) {
       const dir = workspaceDir(ctx, exec, args.dir)
       const gate = core.readGate(dir, args.gate, ledgerDir)
       if (!gate) throw new Error(`unknown gate: ${args.gate}`)
+      if (gate.status === 'retired') {
+        return {
+          gate: gate.id,
+          verdict: 'RETIRED',
+          closed: false,
+          blockers: [],
+          rendered: `Gate ${gate.id} was retired${gate.retiredAt ? ` at ${gate.retiredAt}` : ''}: ${gate.retireReason ?? '(no reason recorded)'}`,
+        }
+      }
       if (gate.status === 'closed') {
         return {
           gate: gate.id,
@@ -558,6 +574,74 @@ export function apply(ctx, config = {}) {
         closedAt: closed.closedAt,
         blockers: [],
         rendered: `${rendered}\nGate ${gate.id} closed PASS at ${closed.closedAt}.`,
+      }
+    },
+  })
+
+  register({
+    name: 'gate_retire',
+    description:
+      'Retire a gate that should never close: its proof method is wrong, its work was dropped, or a newer gate supersedes it. Retirement is not a PASS — it removes the gate from the open set so it stops asking for evidence, keeps a mandatory reason, and is written to the ledger as a lifecycle record.',
+    parameters: {
+      type: 'object',
+      additionalProperties: false,
+      required: ['gate', 'reason'],
+      properties: {
+        gate: { type: 'string' },
+        reason: { type: 'string', description: 'Why this gate is being retired; required and kept for audit.' },
+        supersededBy: { type: 'string', description: 'Optional gate id that replaces this one.' },
+        dir: DIR_PROP,
+      },
+    },
+    output: {
+      schema: {
+        type: 'object',
+        additionalProperties: false,
+        properties: {
+          gate: { type: 'string' },
+          status: { type: 'string' },
+          retiredAt: { type: 'string' },
+          supersededBy: { type: 'string' },
+        },
+      },
+      render: (_args, value) => [
+        {
+          type: 'text',
+          text: `Gate ${value.gate} retired${value.supersededBy ? ` (superseded by ${value.supersededBy})` : ''}.`,
+        },
+      ],
+    },
+    execute(args, exec) {
+      const dir = workspaceDir(ctx, exec, args.dir)
+      const gate = core.readGate(dir, args.gate, ledgerDir)
+      if (!gate) throw new Error(`unknown gate: ${args.gate}`)
+      if (gate.status === 'closed') throw new Error(`gate ${gate.id} is closed; only open gates can be retired`)
+      if (gate.status === 'retired') throw new Error(`gate ${gate.id} is already retired`)
+      const retired = core.retireGate(gate, {
+        reason: args.reason,
+        supersededBy: args.supersededBy,
+        by: 'agent',
+      })
+      core.saveGate(dir, retired, ledgerDir)
+      core.appendLedger(
+        dir,
+        {
+          v: core.LEDGER_SCHEMA,
+          ts: core.nowIso(),
+          gate: gate.id,
+          action: 'retire',
+          reason: retired.retireReason,
+          supersededBy: retired.supersededBy ?? null,
+          cwd: dir,
+          sessionId: sessionIdOf(exec?.agent),
+        },
+        ledgerDir,
+      )
+      return {
+        gate: gate.id,
+        status: retired.status,
+        retiredAt: retired.retiredAt,
+        ...(retired.supersededBy ? { supersededBy: retired.supersededBy } : {}),
       }
     },
   })
