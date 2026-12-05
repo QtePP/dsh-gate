@@ -166,3 +166,12 @@ Open delivery gates in this workspace (1). A gate closes only on machine evidenc
   1. **重载泄漏**：`agent.ctx` 上的提醒注册从未被释放，插件 reload 后旧模块的闭包仍在，提醒一直是旧文案（还在教 `gate_close`）。修法：存 disposer、`agent/disposed` 与插件 `ctx.effect` 清理、reload 后对 `agents.list()` 重新武装。
   2. **补丁漏声明**：`reminders`/`sections` 两个 Map 的声明在一次手工补丁里漏掉，`attachReminder` 第一行就 `ReferenceError`，被 `agent/created` 的 `catch` 静默吞掉——表现是「子代理收不到提醒」。用临时 `debug.log` 定位（reload 后删掉诊断代码）。
 - 单测 23/23（新增「提示不发布流程指令」断言）。
+
+## 9. v1.2.0 — 退休路径（2026-12-05）
+
+- 触发：工作区 `g20261204142102-7869` 用 `attest` 义务开单——命令义务已证，attest 按判据恒 weak，门禁开了 15 小时卡在 1/2；同判据另一扇 `g20261204162027-gjcf` 用 command 义务早已 closed。
+- 新增 `gate_retire`：**退休 ≠ PASS**；`reason` 必填，可选 `supersededBy`；台账追加 `action:"retire"` 生命周期记录（不参与证据判定、不触发未知义务告警）；只允许 `open` 门禁退休。
+- `gate_open` 现在直接拒绝 `attest` 义务（自述永远无法满足门禁）；`gate_verify` 对 retired 返回 `verdict:"RETIRED"`；`gate_prove` 对非 open 统一报 `is <status>`。
+- 实测：`g20261204142102-7869` 退休成功（`supersededBy: g20261204162027-gjcf`），`gate_status` 显示 `retired: 1/2`，大肥鱼工作区**已无 open 门禁**。
+- 收尾门禁 `g-v120-close`（插件目录）：`unit` / `health` / `surface` / `CHANGELOG.md` 四条义务全 PASS 后 `close:true` 关门。
+- 单测 23 → 25；新增 `test/assert-surface.mjs`（断言工具名恰为 open/prove/verify/retire/status），替代内联 `node -e`，规避深层 JSON 转义导致的 tool input 解析失败。

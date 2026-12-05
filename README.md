@@ -1,5 +1,8 @@
 # @local/dsh-gate — 交付门禁
 
+[![test](https://github.com/QtePP/dsh-gate/actions/workflows/test.yml/badge.svg)](https://github.com/QtePP/dsh-gate/actions/workflows/test.yml)
+[![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
+
 > 「做完了」不再是模型的一句话：先声明怎么证明，由框架自己去跑，自述和过期证据都不算数。
 
 这是 DSH Desktop profile 的一个 host 插件，和 `@local/redline-guard`、`@local/dsh-brain`、`@local/gate-audit` 同一套本地插件约定（只依赖 Node 内置模块 + 相对文件，不 import `@deepseek-ai/*`）。
